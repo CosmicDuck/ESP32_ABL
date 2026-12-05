@@ -538,6 +538,7 @@ class ABL_FileVarStore : public FileVarStore
 #ifdef MQTT_ENABLE
   uint16_t varMQTT_i_PORT = 1883; 
   String varMQTT_s_HOST = "192.168.2.22";
+  String varMQTT_s_CLIENTID = "ABL";
   String varMQTT_s_USER = "";
   String varMQTT_s_PASS = "";
   String varMQTT_s_TOPIC_OUT   = "abl/out/";
@@ -594,6 +595,7 @@ class ABL_FileVarStore : public FileVarStore
 #ifdef MQTT_ENABLE
      varMQTT_i_PORT       = GetVarInt(GETVARNAME(varMQTT_i_PORT),1883);
      varMQTT_s_HOST       = GetVarString(GETVARNAME(varMQTT_s_HOST)); 
+     varMQTT_s_CLIENTID   = GetVarString(GETVARNAME(varMQTT_s_CLIENTID));
      varMQTT_s_USER       = GetVarString(GETVARNAME(varMQTT_s_USER)); 
      varMQTT_s_PASS       = GetVarString(GETVARNAME(varMQTT_s_PASS));
      varMQTT_s_TOPIC_OUT  = GetVarString(GETVARNAME(varMQTT_s_TOPIC_OUT));
@@ -631,19 +633,19 @@ void mqtt_messageReceived(String &topic, String &payload)
   // or push to a queue and handle it in the loop after calling `client.loop()`.
    debug_println("* MQTT: incoming: " + topic + " - " + payload);
    
-   uint a = payload.substring(8,9).toInt();
+   uint a = payload.substring(8,10).toInt();
    AsyncWebLog.println("MQTT SET-Imax:" + String(a)+ "A");
    if ((a >=6 && a <=16) || (a==0))
    {
       forcePolling();
-      ABL_tx_Icmax = a;
-      ABL_tx_status01 = SET_Current; // next Send Protocol
+      ABL_tx_Icmax[0] = a;
+      ABL_tx_status[0] = SET_Current; // next Send Protocol
    }
    else
    {
       AsyncWebLog.println("**ERROR Imax out of range!");
    }
-  ABL_tx_Icmax = payload.toInt();
+  // ABL_tx_Icmax[0] = payload.toInt();
 }
 
 
@@ -653,7 +655,7 @@ void mqtt_setup()
   debug_println("* MQTT: connecting... ");
   mqttclient.begin(varStore.varMQTT_s_HOST.c_str(), varStore.varMQTT_i_PORT, client);
   mqttclient.onMessage(mqtt_messageReceived);
-  while (!mqttclient.connect(MQTT_CLIENTID, varStore.varMQTT_s_USER.c_str(), varStore.varMQTT_s_PASS.c_str()))
+  while (!mqttclient.connect(varStore.varMQTT_s_CLIENTID.c_str(), varStore.varMQTT_s_USER.c_str(), varStore.varMQTT_s_PASS.c_str()))
   {
         Serial.print(".");
         delay(1000);
@@ -680,8 +682,8 @@ inline void mqtt_loop()
     // result -->                          str={"status":"%s", "ipm":%d, "w":%d, "wh":%d, "whsum":%d}
     // change if you want an other output !
     // ... or add more single publish messages for DOMOTICZ
-    sprintf(str, varStore.varMQTT_s_PAYLOAD_OUT.c_str(), ABL_rx_status, ABL_rx_Ipwm, (int)(ABL_rx_kW*1000.0), (int)ABL_rx_Wh, (int)ABL_Wh_Sum_akt);
-    debug_printf("* MQTT Topic_out:%s Payload:%s\r\n", varStore.varMQTT_s_TOPIC_OUT, str);
+    sprintf(str, varStore.varMQTT_s_PAYLOAD_OUT.c_str(), ABL_rx_status[0].c_str(), ABL_rx_Ipwm[0], (int)(ABL_rx_kW[0]*1000.0), (int)ABL_rx_Wh[0], (int)ABL_Wh_Sum_akt[0]);
+    debug_printf("* MQTT Topic_out:%s Payload:%s\r\n", varStore.varMQTT_s_TOPIC_OUT.c_str(), str);
     mqttclient.publish(varStore.varMQTT_s_TOPIC_OUT, str);
    
 }
