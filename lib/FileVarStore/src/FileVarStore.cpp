@@ -34,13 +34,16 @@ bool FileVarStore::Load()
 
   size_t size = configFile.size();
   debug_printf("size of config.txt:%d \n", size);
-  if (size > 2000) {
+  if (size > MAX_CONFIG_FILE_SIZE) {
     debug_println("Config file size is too large");
     _isLoaded = false;
     return false;
   }
 
-  _sBuf = configFile.readString();
+  // Separate INI [section] blocks from legacy variable definitions before stripping spaces
+  String rawContent = configFile.readString();
+  _iniStore.parse(rawContent, _sBuf);
+  rawContent = "";
   _sBuf.replace(" ","");
 
   _sBuf.replace(";var",";"); // dirty hack for comment before var-definition

@@ -3,7 +3,9 @@
 
 #include <Arduino.h>
 #include <SPIFFS.h>
+#include "IniSectionStore.h"
 
+#define MAX_CONFIG_FILE_SIZE 8192
 
 // Wandelt Source-Code Variablen-Nam varVALUE_i_ABL_minAmpere en in String um :-))
 #define GETVARNAME(Variable) (#Variable)
@@ -35,10 +37,14 @@ class FileVarStore
     bool isLoaded();
     bool Load();
     bool Save(String s);
+    bool HasDir(const String& dir) const { return _iniStore.hasSection(dir); }
+    const IniSection& GetDir(const String& dir) const { return _iniStore.getSection(dir); }
+    IniSectionStore& Ini() { return _iniStore; }
      
 protected:
     String _filename;
     String _sBuf;
+    IniSectionStore _iniStore;
 
     virtual void GetVariables(){};
     String GetVarString(String name);
